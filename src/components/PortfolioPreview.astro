@@ -1,36 +1,65 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 
-interface Props { project: CollectionEntry<'work'>; variant?: 'featured' | 'standard'; index?: number; }
-const { project, variant = 'standard', index = 0 } = Astro.props;
+interface Props { project: CollectionEntry<'work'>; variant?: 'featured' | 'standard'; index?: number; headingLevel?: 'h2' | 'h3'; }
+const { project, variant = 'standard', index = 0, headingLevel = 'h3' } = Astro.props;
 const { data, id } = project;
+const Heading = headingLevel;
 const shortTitle = data.title.split(' · ')[0];
 const mobilePreview = `/assets/preview-${id}.webp`;
+const isMobile = data.platform === 'mobile';
+const fileName = isMobile ? `${id}.app` : `${id}/`;
+const tags = data.tags.filter((tag) => tag !== 'App Store').slice(0, 3);
+const href = `/work/${id}/`;
 ---
 
-<article class:list={['project', variant]}>
-	<a class="project-image-link" href={`/work/${id}/`} aria-label={`View ${shortTitle} case study`}>
-		<picture><source media="(max-width: 767px)" srcset={mobilePreview} /><img src={data.img} alt={data.img_alt || `Preview of ${shortTitle}`} loading={index === 0 ? 'eager' : 'lazy'} decoding="async" width="1600" height="800" /></picture>
-	</a>
-	<div class="project-info">
-		<div class="project-heading"><h3><a href={`/work/${id}/`}>{shortTitle}</a></h3><a class="project-arrow" href={`/work/${id}/`} aria-label={`View ${shortTitle} case study`}>↗</a></div>
-		<p class="project-description">{data.description.trim()}</p>
-		<p class="mono project-meta">{data.tags.slice(0, 2).join(' / ')}</p>
+<article class:list={['term-card', 'project', variant]}>
+	<div class="term-bar"><span>{fileName}</span><span>{isMobile ? 'iOS' : 'WEB'} · {data.publishDate.getFullYear()}</span></div>
+	<div class="project-layout">
+		<a class="term-cover project-cover" href={href} tabindex="-1" aria-hidden="true" style={`view-transition-name: project-${id}`}>
+			<picture><source media="(max-width: 767px)" srcset={mobilePreview} /><img src={data.img} alt="" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" width="1600" height="766" /></picture>
+		</a>
+		<div class="project-info">
+			{variant === 'featured' && (
+				<div class="project-badges">
+					<span class="badge badge-accent">{isMobile ? 'Mobile' : 'Web'}</span>
+					{data.storeUrl && <span class="badge badge-signal">Live on App Store</span>}
+				</div>
+			)}
+			<Heading class="project-title"><a href={href}>{shortTitle}</a></Heading>
+			<p class="project-description">{data.description.trim()}</p>
+			<p class="mono project-meta">{tags.join(' / ')}</p>
+			{variant === 'featured' && <a class="text-link project-link" href={href} aria-label={`Open the ${shortTitle} case study`}>open case study <span aria-hidden="true">↗</span></a>}
+		</div>
 	</div>
 </article>
 
 <style>
-	.project { min-width: 0; }
-	.project-image-link { display: block; overflow: hidden; border-radius: var(--radius); background: var(--surface-muted); }
-	.project img { width: 100%; aspect-ratio: 1.55; object-fit: cover; transition: transform .6s cubic-bezier(.16,1,.3,1); }
-	.project-image-link:hover img { transform: scale(1.035); }
-	.project.featured img { aspect-ratio: 1.85; }
-	.project-info { padding-top: 1rem; }
-	.project-heading { display: flex; align-items: start; justify-content: space-between; gap: 1rem; }
-	h3 { font-size: clamp(1.55rem, 2.8vw, 2.5rem); }
-	h3 a { text-decoration: none; }
-	h3 a:hover, .project-arrow:hover { color: var(--accent); }
-	.project-arrow { flex: none; font-size: 1.55rem; line-height: 1; text-decoration: none; }
-	.project-description { max-width: 65ch; margin-top: .55rem; color: var(--ink-soft); font-size: .97rem; line-height: 1.5; }
-	.project-meta { margin-top: .85rem; color: var(--accent); }
+	.project { display: flex; flex-direction: column; height: 100%; }
+	.project-layout { display: flex; flex-direction: column; flex: 1; }
+	.project-cover img { aspect-ratio: 1.7; object-fit: cover; }
+	.project-info { display: flex; flex-direction: column; gap: .65rem; flex: 1; padding: 1.2rem 1.1rem 1.35rem; }
+	.project-title { font-size: clamp(1.35rem, 2vw, 1.6rem); }
+	.project-title a { text-decoration: none; }
+	.project-title a:hover { color: var(--accent); }
+	.project-title a::after { content: ''; position: absolute; inset: 0; }
+	.project-description { color: var(--ink-soft); font-size: .9rem; line-height: 1.6; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+	.project-meta { margin-top: auto; padding-top: .35rem; color: var(--accent); }
+	.project-link, .project-badges { position: relative; z-index: 1; }
+
+	.featured .project-layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+	.featured .project-cover { border-right: 1px solid var(--line); }
+	.featured .project-cover img { height: 100%; min-height: 22rem; aspect-ratio: auto; }
+	.featured .project-info { gap: 1rem; padding: clamp(1.4rem, 3vw, 2.2rem); }
+	.featured .project-title { font-size: clamp(2rem, 3.6vw, 2.75rem); }
+	.featured .project-description { font-size: 1rem; -webkit-line-clamp: unset; }
+	.featured .project-meta { margin-top: 0; }
+	.project-badges { display: flex; flex-wrap: wrap; gap: .5rem; }
+	.project-link { margin-top: auto; }
+
+	@media (max-width: 900px) {
+		.featured .project-layout { grid-template-columns: 1fr; }
+		.featured .project-cover { border-right: 0; border-bottom: 1px solid var(--line); }
+		.featured .project-cover img { min-height: 0; aspect-ratio: 1.7; }
+	}
 </style>

@@ -1,0 +1,65 @@
+---
+import type { CollectionEntry } from 'astro:content';
+
+interface Props { project: CollectionEntry<'work'>; index?: number; }
+const { project, index = 0 } = Astro.props;
+const { data, id } = project;
+const shortTitle = data.title.split(' · ')[0];
+const screens = (data.screens ?? []).slice(0, 3);
+const tags = data.tags.filter((tag) => tag !== 'App Store');
+const href = `/work/${id}/`;
+---
+
+<article class="term-card app">
+	<div class="term-bar"><span>{id}.app</span><span>iOS · {data.publishDate.getFullYear()}</span></div>
+	<div class="app-layout">
+		<a class="app-screens" href={href} tabindex="-1" aria-hidden="true" style={`view-transition-name: project-${id}`}>
+			{screens.length > 0
+				? screens.map((src) => <img src={src} alt="" width="440" height="956" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" />)
+				: <img class="app-fallback" src={data.img} alt="" loading="lazy" decoding="async" width="1600" height="766" />}
+		</a>
+		<div class="app-info">
+			<div class="app-badges">
+				<span class="badge badge-accent">Mobile · iOS</span>
+				{data.storeUrl && <span class="badge badge-signal">Live on App Store</span>}
+			</div>
+			<h2 class="app-title"><a href={href}>{shortTitle}</a></h2>
+			<p class="app-description">{data.description.trim()}</p>
+			<p class="mono app-tags">&gt; {tags.join(' · ')}</p>
+			<div class="app-actions">
+				{data.storeUrl && (
+					<a class="button" href={data.storeUrl} target="_blank" rel="noopener noreferrer">
+						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"></path></svg>
+						App Store<span class="sr-only"> (opens in a new tab)</span>
+					</a>
+				)}
+				<a class="button button-outline" href={href}>Case study <span aria-hidden="true">↗</span></a>
+			</div>
+		</div>
+	</div>
+</article>
+
+<style>
+	.app-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+	.app-screens { display: flex; justify-content: center; align-items: center; gap: clamp(.6rem, 1.5vw, 1.1rem); padding: clamp(1.4rem, 3vw, 2.25rem) clamp(1rem, 2.5vw, 1.75rem); border-right: 1px solid var(--line); background: radial-gradient(ellipse at 50% 60%, rgb(var(--glow-rgb) / .14), transparent 70%), var(--surface-muted); }
+	.app-screens img { width: 30%; max-width: 10.5rem; aspect-ratio: 440 / 956; object-fit: cover; border: 3px solid var(--surface); border-radius: clamp(12px, 2vw, 22px); box-shadow: 0 0 0 1px var(--line), 0 18px 36px rgb(0 0 0 / .35); transition: transform .6s var(--spring-bouncy); }
+	.app-screens img:nth-child(2) { transform: translateY(-.8rem); }
+	.app-screens .app-fallback { width: 100%; max-width: none; aspect-ratio: 1.7; border-radius: 0; border: 0; box-shadow: none; }
+	.app-info { display: flex; flex-direction: column; gap: 1rem; padding: clamp(1.4rem, 3vw, 2.25rem); min-width: 0; }
+	.app-badges, .app-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+	.app-title { font-size: clamp(2rem, 3.6vw, 2.75rem); }
+	.app-title a { text-decoration: none; }
+	.app-title a:hover { color: var(--accent); }
+	.app-description { color: var(--ink-soft); line-height: 1.65; }
+	.app-tags { color: var(--ink); }
+	.app-actions { margin-top: auto; padding-top: .4rem; }
+	@media (prefers-reduced-motion: no-preference) {
+		.app:hover .app-screens img:nth-child(1) { transform: translateY(-.4rem) rotate(-2deg); }
+		.app:hover .app-screens img:nth-child(3) { transform: translateY(-.4rem) rotate(2deg); }
+	}
+	@media (max-width: 860px) {
+		.app-layout { grid-template-columns: 1fr; }
+		.app-screens { border-right: 0; border-bottom: 1px solid var(--line); }
+		.app-actions .button { flex: 1; }
+	}
+</style>

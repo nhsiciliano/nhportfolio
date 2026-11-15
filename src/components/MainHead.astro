@@ -1,46 +1,41 @@
 ---
-import '@fontsource-variable/space-grotesk/wght.css';
+import '@fontsource/space-mono/400.css';
+import '@fontsource/space-mono/700.css';
 import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
+import '@fontsource/ibm-plex-mono/600.css';
 import '../styles/global.css';
 
 interface Props { title?: string; description?: string; }
 const {
 	title = 'Nicolás Siciliano | Full-stack developer',
-	description = 'Nicolás Siciliano builds thoughtful digital products, complex web applications, and clear interfaces for ambitious teams.',
+	description = 'Nicolás Siciliano builds web platforms and native mobile apps, from complex SaaS products to iOS apps published on the App Store.',
 } = Astro.props;
 ---
 
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="description" content={description} />
-<meta name="theme-color" content="#12191b" />
+<meta name="theme-color" content="#0c0a07" />
 <meta property="og:type" content="website" />
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
 <title>{title}</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <script is:inline>
+	// Runs before first paint on every document load (no client router), so the
+	// theme is correct in the new page's View Transition snapshot.
 	(() => {
-		const preference = () => {
-			try {
-				const stored = localStorage.getItem('theme');
-				if (stored === 'dark' || stored === 'light') return stored;
-			} catch {}
-			return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-		};
-		const applyTheme = () => {
-			const root = document.documentElement;
-			const dark = preference() === 'dark';
-			root.classList.add('js');
-			root.classList.toggle('motion-ok', !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-			root.classList.toggle('theme-dark', dark);
-			document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#12191b' : '#f1f2f1');
-		};
-		applyTheme();
-		if (!window.__themeSwapReady) {
-			window.__themeSwapReady = true;
-			document.addEventListener('astro:after-swap', applyTheme);
-		}
+		const root = document.documentElement;
+		let theme;
+		try {
+			const stored = localStorage.getItem('theme');
+			if (stored === 'dark' || stored === 'light') theme = stored;
+		} catch {}
+		const dark = (theme ?? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
+		root.classList.add('js');
+		root.classList.toggle('motion-ok', !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+		root.classList.toggle('theme-dark', dark);
+		document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0c0a07' : '#f3ead6');
 	})();
 </script>

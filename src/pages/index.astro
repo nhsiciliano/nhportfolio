@@ -5,36 +5,63 @@ import ContactCTA from '../components/ContactCTA.astro';
 import PortfolioPreview from '../components/PortfolioPreview.astro';
 
 const projects = (await getCollection('work')).sort((a, b) => b.data.publishDate.valueOf() - a.data.publishDate.valueOf());
-const featured = projects.find((project) => project.id === 'serum-box') ?? projects[0];
-const supporting = projects.filter((project) => project.id !== featured.id).slice(0, 2);
+const web = projects.filter((project) => project.data.platform === 'web');
+const mobile = projects.filter((project) => project.data.platform === 'mobile');
+const published = mobile.filter((project) => project.data.storeUrl);
+
+// Lead with the newest app, then the newest web work, then the next app,
+// so Selected work always shows both platforms whatever the dates are.
+const featured = mobile[0] ?? projects[0];
+const supporting = [...web.slice(0, 2), ...mobile.slice(1, 2)]
+	.filter((project) => project.id !== featured.id)
+	.concat(projects.filter((project) => project.id !== featured.id))
+	.filter((project, index, list) => list.findIndex((item) => item.id === project.id) === index)
+	.slice(0, 3);
+const pad = (count: number) => String(count).padStart(2, '0');
 ---
 
 <BaseLayout>
 	<main class="page-main" id="main">
 		<section class="hero container">
 			<div class="hero-copy">
-				<p class="eyebrow">Full-stack developer</p>
-				<h1>Complex products.<br /><em>Clear experiences.</em></h1>
-				<p class="intro-copy">I’m Nicolás Siciliano. I build useful web applications for teams in science, education, and commerce.</p>
-				<div class="hero-actions"><a class="button" href="/work/">View work <span aria-hidden="true">↗</span></a><a class="button button-outline" href="mailto:nhsiciliano@gmail.com">Contact</a></div>
+				<p class="prompt">&gt; boot nhsiciliano.dev ........ <span class="ok">ok</span></p>
+				<p class="eyebrow">Full-stack developer · Web + iOS</p>
+				<h1>Complex products.<br /><span class="glow">Clear experiences.</span><span class="cursor" aria-hidden="true"></span></h1>
+				<p class="intro-copy">I’m Nicolás Siciliano. I build web platforms and native mobile apps for teams in science, education, health and commerce — {published.length === 2 ? 'two' : published.length} of them live on the App Store.</p>
+				<div class="hero-actions"><a class="button" href="/work/">./view-work <span aria-hidden="true">↗</span></a><a class="button button-outline" href="mailto:nhsiciliano@gmail.com">contact</a></div>
+				<dl class="hero-stats">
+					<div><dt>{pad(projects.length)}</dt><dd>projects</dd></div>
+					<div><dt>{pad(web.length)}</dt><dd>web platforms</dd></div>
+					<div><dt>{pad(published.length)}</dt><dd>iOS apps, published</dd></div>
+				</dl>
 			</div>
-			<div class="hero-image"><picture><source media="(max-width: 767px)" srcset="/assets/newprofileph-640.webp" /><img src="/assets/newprofileph.webp" alt="Portrait of Nicolás Siciliano" width="1024" height="1024" fetchpriority="high" /></picture></div>
+			<figure class="crt">
+				<div class="crt-screen">
+					<picture><source media="(max-width: 767px)" srcset="/assets/newprofileph-640.webp" /><img src="/assets/newprofileph.webp" alt="Portrait of Nicolás Siciliano" width="1024" height="1024" fetchpriority="high" /></picture>
+				</div>
+				<figcaption class="mono"><span>CH-01 · portrait.webp</span><span class="signal"><span aria-hidden="true"></span>signal</span></figcaption>
+			</figure>
 		</section>
+
 		<section class="capabilities section-space">
 			<div class="container capabilities-inner reveal">
-				<div class="capabilities-heading"><h2 class="section-heading">From idea<br />to working product.</h2><p>I work across design and development to turn complex requirements into focused, reliable experiences.</p></div>
+				<div class="capabilities-heading"><p class="prompt">$ man nicolas</p><h2 class="section-heading">From idea<br />to shipped product.</h2><p>I work across design and development to turn complex requirements into focused, reliable experiences — on the web and on the phone.</p></div>
 				<div class="capability-list">
-					<div><h3>Product engineering</h3><p>Full-stack applications with thoughtful architecture, authentication, and resilient workflows.</p></div>
-					<div><h3>Interface design</h3><p>Responsive interfaces that make detailed information easier to use and understand.</p></div>
-					<div><h3>Integrations</h3><p>Billing, automation, and connected services that support a product beyond launch.</p></div>
+					<div><h3><span aria-hidden="true">01</span>Product engineering</h3><p>Full-stack web platforms with thoughtful architecture, multi-tenant data, authentication and resilient workflows.</p></div>
+					<div><h3><span aria-hidden="true">02</span>Mobile apps</h3><p>Native SwiftUI and React Native apps, from the first screen to App Store review and release.</p></div>
+					<div><h3><span aria-hidden="true">03</span>Integrations</h3><p>Payments, email, real-time data feeds and edge APIs that keep a product working after launch.</p></div>
 				</div>
 			</div>
 		</section>
+
 		<section class="selected section-space container" aria-labelledby="selected-title">
-			<div class="selected-head reveal"><h2 id="selected-title" class="section-heading">Selected work</h2><a class="text-link" href="/work/">All projects <span aria-hidden="true">↗</span></a></div>
+			<div class="selected-head reveal">
+				<div><p class="prompt">$ ls ~/work --selected --sort=recent</p><h2 id="selected-title" class="section-heading">Selected work</h2></div>
+				<a class="text-link" href="/work/">all projects ({projects.length}) <span aria-hidden="true">↗</span></a>
+			</div>
+			<div class="selected-feature reveal"><PortfolioPreview project={featured} variant="featured" index={0} /></div>
 			<div class="selected-grid">
-				<div class="selected-feature reveal"><PortfolioPreview project={featured} variant="featured" index={0} /></div>
-				{supporting.map((project, index) => <div class:list={['selected-support', `selected-support-${index + 1}`, 'reveal']}><PortfolioPreview project={project} index={index + 1} /></div>)}
+				{supporting.map((project, index) => <div class="reveal"><PortfolioPreview project={project} index={index + 1} /></div>)}
 			</div>
 		</section>
 		<ContactCTA />
@@ -42,35 +69,40 @@ const supporting = projects.filter((project) => project.id !== featured.id).slic
 </BaseLayout>
 
 <style>
-	.hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); align-items: center; gap: clamp(2rem, 6vw, 6rem); min-height: min(760px, calc(100dvh - 76px)); padding-block: 2.5rem 4rem; }
-	.hero-copy { position: relative; z-index: 1; }
-	.hero-copy h1 { margin-top: 1.5rem; font-size: clamp(3rem, 4.8vw, 5.6rem); white-space: nowrap; }
-	.hero-copy h1 em { color: var(--accent); font-style: normal; }
-	.hero-copy .intro-copy { margin-top: 1.8rem; }
-	.hero-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
-	.hero-image { min-width: 0; overflow: hidden; border-radius: var(--radius); background: var(--surface-muted); }
-	.hero-image img { width: 100%; height: min(640px, calc(100dvh - 150px)); min-height: 430px; object-fit: cover; object-position: center 28%; }
+	.hero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); align-items: center; gap: clamp(2.5rem, 6vw, 4.5rem); padding-block: clamp(3rem, 6vw, 5rem) clamp(4rem, 7vw, 5.5rem); }
+	.hero-copy { display: flex; flex-direction: column; gap: 1.5rem; min-width: 0; }
+	.ok { color: var(--signal); }
+	.hero-copy h1 { font-size: clamp(2.3rem, 4.5vw, 4.3rem); line-height: 1.04; }
+	.hero-copy h1 .glow { color: var(--accent); }
+	.hero-copy .intro-copy { max-width: 48ch; }
+	.hero-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+	.hero-stats { display: flex; flex-wrap: wrap; gap: 1.75rem; margin-top: .5rem; color: var(--ink-soft); font-size: .82rem; }
+	.hero-stats dt { color: var(--accent); font-family: var(--font-display); font-size: 1.4rem; font-weight: 700; line-height: 1.2; }
+
+	.crt { min-width: 0; padding: clamp(.9rem, 1.6vw, 1.4rem); border: 1px solid var(--line); border-radius: 34px; background: var(--surface-muted); box-shadow: inset 0 0 0 6px var(--surface-raised), 0 30px 80px rgb(0 0 0 / .35); }
+	.crt-screen { position: relative; overflow: hidden; border-radius: 22px; background: #000; }
+	.crt-screen img { width: 100%; aspect-ratio: 1; object-fit: cover; object-position: center 28%; filter: grayscale(1) sepia(1) saturate(2.2) hue-rotate(-8deg) brightness(.92) contrast(1.15); }
+	.crt-screen::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(to bottom, transparent 0 2px, rgb(0 0 0 / .25) 2px 3px), radial-gradient(ellipse at 50% 40%, rgb(255 176 0 / .1), rgb(0 0 0 / .5) 85%); pointer-events: none; }
+	.crt figcaption { display: flex; justify-content: space-between; gap: 1rem; margin-top: .9rem; color: var(--ink-soft); }
+	.signal { display: inline-flex; align-items: center; gap: .5rem; }
+	.signal > span { width: .5rem; height: .5rem; border-radius: 50%; background: var(--signal); box-shadow: 0 0 10px var(--signal); }
+
 	.capabilities { background: var(--surface-raised); border-block: 1px solid var(--line); }
-	.capabilities-inner { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(3rem, 8vw, 8rem); }
-	.capabilities-heading p { max-width: 36ch; margin-top: 2rem; color: var(--ink-soft); font-size: 1.12rem; }
-	.capability-list > div { padding: 1.35rem 0 1.65rem; border-top: 1px solid var(--line); }
-	.capability-list h3 { font-size: clamp(1.35rem, 2vw, 1.9rem); }
-	.capability-list p { max-width: 48ch; margin-top: .6rem; color: var(--ink-soft); }
-	.selected-head { display: flex; align-items: end; justify-content: space-between; gap: 2rem; margin-bottom: clamp(2rem, 5vw, 4rem); }
-	.selected-head .text-link { flex: none; }
-	.selected-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: clamp(2.5rem, 5vw, 5rem) clamp(1.5rem, 4vw, 4rem); }
-	.selected-feature { grid-column: 1 / -1; }
-	.selected-support-2 { padding-top: clamp(0rem, 9vw, 9rem); }
-	@media (max-width: 1050px) { .hero-copy h1 { font-size: clamp(3rem, 5.8vw, 5rem); } }
-	@media (max-width: 767px) {
-		.hero { grid-template-columns: 1fr; min-height: 0; padding-block: 3.75rem 5rem; }
-		.hero-copy h1 { font-size: clamp(3.25rem, 9vw, 5rem); white-space: normal; }
-		.hero-image { max-width: 580px; }
-		.hero-image img { height: auto; min-height: 0; aspect-ratio: 1.2; }
-		.capabilities-inner, .selected-grid { grid-template-columns: 1fr; }
-		.selected-feature { grid-column: auto; }
-		.selected-support-2 { padding-top: 0; }
-		.selected-head { align-items: flex-start; flex-direction: column; }
+	.capabilities-inner { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(3rem, 8vw, 7rem); }
+	.capabilities-heading h2 { margin-top: 1rem; }
+	.capabilities-heading > p:last-child { max-width: 38ch; margin-top: 1.75rem; color: var(--ink-soft); }
+	.capability-list > div { padding: 1.3rem 0 1.5rem; border-top: 1px dashed var(--line); }
+	.capability-list h3 { display: flex; gap: 1rem; align-items: baseline; font-size: clamp(1.25rem, 2vw, 1.6rem); }
+	.capability-list h3 span { color: var(--accent); font-family: var(--font-mono); font-size: .8rem; font-weight: 500; letter-spacing: 0; }
+	.capability-list p { max-width: 48ch; margin-top: .6rem; color: var(--ink-soft); font-size: .95rem; }
+
+	.selected-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1.25rem 2rem; padding-bottom: 1.75rem; margin-bottom: 2.25rem; border-bottom: 1px dashed var(--line); }
+	.selected-head h2 { margin-top: .75rem; }
+	.selected-feature { margin-bottom: clamp(1.25rem, 2.5vw, 1.75rem); }
+	.selected-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: clamp(1.25rem, 2.5vw, 1.75rem); }
+
+	@media (max-width: 900px) {
+		.hero, .capabilities-inner { grid-template-columns: 1fr; }
+		.crt { max-width: 34rem; }
 	}
-	@media (max-width: 375px) { .hero-copy h1 { font-size: 3rem; } }
 </style>

@@ -12,57 +12,98 @@ export async function getStaticPaths() {
 
 const { entry, previous, next } = Astro.props;
 const { Content } = await render(entry);
-const shortTitle = entry.data.title.split(' · ')[0];
+const { data, id } = entry;
+const [shortTitle, ...subtitleParts] = data.title.split(' · ');
+const subtitle = subtitleParts.join(' · ');
+const isMobile = data.platform === 'mobile';
+const backHref = isMobile ? '/work/mobile/' : '/work/';
+const screens = data.screens ?? [];
 ---
 
-<BaseLayout title={`${shortTitle} | Nicolás Siciliano`} description={entry.data.description.trim()}>
+<BaseLayout title={`${shortTitle} | Nicolás Siciliano`} description={data.description.trim()}>
 	<main class="page-main" id="main">
 		<article>
 			<header class="case-head container">
-				<a class="back-link mono" href="/work/">← All work</a>
-				<div class="case-title"><div><p class="eyebrow">Case study</p><h1>{entry.data.title}</h1></div><p>{entry.data.description.trim()}</p></div>
-				<div class="case-meta mono"><span>{entry.data.tags.join(' / ')}</span><span>{entry.data.publishDate.getFullYear()}</span></div>
+				<a class="back-link mono" href={backHref}>← cd ../{isMobile ? 'work/mobile' : 'work'}</a>
+				<div class="case-title">
+					<div>
+						<p class="eyebrow">Case study · {isMobile ? 'Mobile' : 'Web'}</p>
+						<h1>{shortTitle}{subtitle && <span class="case-subtitle">{subtitle}</span>}</h1>
+					</div>
+					<p>{data.description.trim()}</p>
+				</div>
+				<div class="case-meta mono">
+					<span>{data.tags.join(' / ')}</span>
+					<span class="case-meta-end">{data.storeUrl && <span class="badge badge-signal">Live on App Store</span>}<span>{data.publishDate.getFullYear()}</span></span>
+				</div>
 			</header>
-			<div class="case-visual container"><img src={entry.data.img} alt={entry.data.img_alt || `Preview of ${shortTitle}`} width="1600" height="800" fetchpriority="high" /></div>
+			<div class="case-visual container">
+				<div class="case-visual-frame" style={`view-transition-name: project-${id}`}>
+					<img src={data.img} alt={data.img_alt || `Preview of ${shortTitle}`} width="1600" height="766" fetchpriority="high" />
+				</div>
+			</div>
+			{screens.length > 0 && (
+				<section class="case-screens container" aria-labelledby="screens-title">
+					<h2 id="screens-title" class="prompt">$ ls ./screens</h2>
+					<ul>
+						{screens.map((src, index) => <li><img src={src} alt={`${shortTitle}, screen ${index + 1} of ${screens.length}`} width="440" height="956" loading="lazy" decoding="async" /></li>)}
+					</ul>
+				</section>
+			)}
 			<div class="case-body container">
-				<aside class="case-aside"><p class="mono muted">Project details</p>{entry.data.projectUrl && <a class="button button-outline" href={entry.data.projectUrl} target="_blank" rel="noopener noreferrer">Visit project <span aria-hidden="true">↗</span></a>}</aside>
+				<aside class="case-aside">
+					<p class="mono muted">Project links</p>
+					{data.storeUrl && <a class="button" href={data.storeUrl} target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"></path></svg>App Store<span class="sr-only"> (opens in a new tab)</span></a>}
+					{data.projectUrl && <a class:list={['button', { 'button-outline': Boolean(data.storeUrl) }]} href={data.projectUrl} target="_blank" rel="noopener noreferrer">{isMobile ? 'Website' : 'Visit project'} <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a>}
+					{data.repoUrl && <a class="button button-outline" href={data.repoUrl} target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"></path></svg>Source code<span class="sr-only"> on GitHub (opens in a new tab)</span></a>}
+				</aside>
 				<div class="prose"><Content /></div>
 			</div>
 		</article>
 		<nav class="case-navigation container" aria-label="Other case studies">
-			{previous ? <a href={`/work/${previous.id}/`}><span class="mono muted">Previous project</span><strong>{previous.data.title.split(' · ')[0]} ↗</strong></a> : <span></span>}
-			{next ? <a href={`/work/${next.id}/`}><span class="mono muted">Next project</span><strong>{next.data.title.split(' · ')[0]} ↗</strong></a> : <span></span>}
+			{previous ? <a href={`/work/${previous.id}/`}><span class="mono muted">← previous</span><strong>{previous.data.title.split(' · ')[0]}</strong></a> : <span></span>}
+			{next ? <a href={`/work/${next.id}/`}><span class="mono muted">next →</span><strong>{next.data.title.split(' · ')[0]}</strong></a> : <span></span>}
 		</nav>
 		<ContactCTA />
 	</main>
 </BaseLayout>
 
 <style>
-	.case-head { padding-block: 2.5rem 3rem; }
+	.case-head { padding-block: 2.5rem 2.5rem; }
 	.back-link { color: var(--ink-soft); text-decoration: none; }
 	.back-link:hover { color: var(--accent); }
-	.case-title { display: grid; grid-template-columns: 1.5fr .5fr; align-items: end; gap: 3rem; margin-top: clamp(3rem, 6vw, 6rem); }
-	.case-title h1 { max-width: 18ch; margin-top: 1.2rem; font-size: clamp(3rem, 6vw, 6.4rem); }
-	.case-title > p { max-width: 38ch; color: var(--ink-soft); font-size: 1.1rem; }
-	.case-meta { display: flex; justify-content: space-between; gap: 1rem; margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--ink-soft); }
-	.case-visual img { width: 100%; aspect-ratio: 1.8; object-fit: cover; border-radius: var(--radius); background: var(--surface-muted); }
-	.case-body { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr); gap: clamp(2rem, 8vw, 8rem); padding-block: clamp(4rem, 8vw, 8rem); }
-	.case-aside { display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; }
-	.prose { max-width: 70ch; color: var(--ink-soft); font-size: 1.07rem; line-height: 1.75; overflow-wrap: anywhere; }
+	.case-title { display: grid; grid-template-columns: 1.5fr .5fr; align-items: end; gap: 3rem; margin-top: clamp(2.5rem, 5vw, 4.5rem); }
+	.case-title h1 { max-width: 18ch; margin-top: 1rem; font-size: clamp(2.4rem, 5vw, 4.6rem); }
+	.case-title > p { max-width: 40ch; color: var(--ink-soft); }
+	.case-subtitle { display: block; margin-top: .6rem; color: var(--accent); font-size: .42em; letter-spacing: -.02em; line-height: 1.2; }
+	.case-meta { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--ink-soft); }
+	.case-meta-end { display: inline-flex; align-items: center; gap: 1rem; }
+	.case-visual-frame { overflow: hidden; border: 1px solid var(--line); background: var(--surface-muted); }
+	.case-visual img { width: 100%; aspect-ratio: 2.0875; object-fit: cover; }
+	.case-screens { padding-top: clamp(2.5rem, 5vw, 4rem); }
+	.case-screens ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(45%, 11rem), 1fr)); gap: clamp(.75rem, 2vw, 1.5rem); margin-top: 1rem; list-style: none; }
+	.case-screens img { width: 100%; aspect-ratio: 440 / 956; object-fit: cover; border: 3px solid var(--surface-raised); border-radius: clamp(14px, 2vw, 24px); box-shadow: 0 0 0 1px var(--line), 0 16px 32px rgb(0 0 0 / .25); }
+	.case-body { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr); gap: clamp(2rem, 8vw, 7rem); padding-block: clamp(3.5rem, 7vw, 6.5rem); }
+	.case-aside { display: flex; flex-direction: column; align-items: flex-start; gap: .8rem; }
+	.case-aside .button { min-width: 12rem; justify-content: flex-start; }
+	.prose { max-width: 70ch; color: var(--ink-soft); font-size: 1rem; line-height: 1.75; overflow-wrap: anywhere; }
 	.prose :global(h1), .prose :global(h2), .prose :global(h3) { color: var(--ink); margin: 2.5rem 0 1rem; line-height: 1.2; }
-	.prose :global(h1) { font-size: 2.2rem; }
-	.prose :global(h2) { font-size: 1.7rem; }
-	.prose :global(h3) { font-size: 1.35rem; }
+	.prose :global(h2:first-child) { margin-top: 0; }
+	.prose :global(h1) { font-size: 2rem; }
+	.prose :global(h2) { font-size: 1.5rem; }
+	.prose :global(h2)::before { content: '## '; color: var(--accent); }
+	.prose :global(h3) { font-size: 1.25rem; }
 	.prose :global(p + p), .prose :global(p + ul), .prose :global(ul + p) { margin-top: 1.2rem; }
 	.prose :global(ul) { padding-left: 1.3rem; margin-block: 1rem 1.5rem; }
 	.prose :global(li + li) { margin-top: .45rem; }
+	.prose :global(li::marker) { content: '> '; color: var(--accent); }
 	.prose :global(a) { color: var(--accent); text-underline-offset: .22em; }
 	.prose :global(strong) { color: var(--ink); }
-	.prose :global(code) { font-family: var(--font-mono); font-size: .84em; overflow-wrap: anywhere; }
-	.case-navigation { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; padding-block: 2.5rem clamp(5rem, 9vw, 9rem); border-top: 1px solid var(--line); }
-	.case-navigation a { display: flex; flex-direction: column; gap: .65rem; text-decoration: none; }
+	.prose :global(code) { font-family: var(--font-mono); font-size: .9em; color: var(--accent); overflow-wrap: anywhere; }
+	.case-navigation { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; padding-block: 2.5rem clamp(4.5rem, 8vw, 7rem); border-top: 1px solid var(--line); }
+	.case-navigation a { display: flex; flex-direction: column; gap: .6rem; text-decoration: none; }
 	.case-navigation a:last-child { text-align: right; }
-	.case-navigation strong { font-size: clamp(1.2rem, 2vw, 2rem); font-weight: 500; }
+	.case-navigation strong { font-family: var(--font-display); font-size: clamp(1.2rem, 2vw, 1.8rem); letter-spacing: -.03em; }
 	.case-navigation a:hover strong { color: var(--accent); }
-	@media (max-width: 767px) { .case-title, .case-body { grid-template-columns: 1fr; } .case-title { gap: 1.3rem; } .case-meta { flex-wrap: wrap; } .case-navigation { gap: 1rem; } }
+	@media (max-width: 767px) { .case-title, .case-body { grid-template-columns: 1fr; } .case-title { gap: 1.3rem; } .case-meta { flex-wrap: wrap; } .case-navigation { gap: 1rem; } .case-aside .button { width: 100%; } }
 </style>

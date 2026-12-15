@@ -7,12 +7,13 @@ import PortfolioPreview from '../components/PortfolioPreview.astro';
 const projects = (await getCollection('work')).sort((a, b) => b.data.publishDate.valueOf() - a.data.publishDate.valueOf());
 const web = projects.filter((project) => project.data.platform === 'web');
 const mobile = projects.filter((project) => project.data.platform === 'mobile');
+const tv = projects.filter((project) => project.data.platform === 'tv');
 const published = mobile.filter((project) => project.data.storeUrl);
 
-// Lead with the newest app, then the newest web work, then the next app,
-// so Selected work always shows both platforms whatever the dates are.
+// Lead with the newest app, then the newest web work, the newest TV app and the next app,
+// so Selected work always shows every platform whatever the dates are.
 const featured = mobile[0] ?? projects[0];
-const supporting = [...web.slice(0, 2), ...mobile.slice(1, 2)]
+const supporting = [...web.slice(0, 1), ...tv.slice(0, 1), ...mobile.slice(1, 2)]
 	.filter((project) => project.id !== featured.id)
 	.concat(projects.filter((project) => project.id !== featured.id))
 	.filter((project, index, list) => list.findIndex((item) => item.id === project.id) === index)
@@ -25,14 +26,15 @@ const pad = (count: number) => String(count).padStart(2, '0');
 		<section class="hero container">
 			<div class="hero-copy">
 				<p class="prompt">&gt; boot nhsiciliano.dev ........ <span class="ok">ok</span></p>
-				<p class="eyebrow">Full-stack developer · Web + iOS</p>
+				<p class="eyebrow">Full-stack developer · Web + iOS + TV</p>
 				<h1>Complex products.<br /><span class="glow">Clear experiences.</span><span class="cursor" aria-hidden="true"></span></h1>
-				<p class="intro-copy">I’m Nicolás Siciliano. I build web platforms and native mobile apps for teams in science, education, health and commerce — {published.length === 2 ? 'two' : published.length} of them live on the App Store.</p>
+				<p class="intro-copy">I’m Nicolás Siciliano. I build web platforms, native mobile apps and Android TV apps for teams in science, education, health and commerce — {published.length === 2 ? 'two' : published.length} of them live on the App Store.</p>
 				<div class="hero-actions"><a class="button" href="/work/">./view-work <span aria-hidden="true">↗</span></a><a class="button button-outline" href="mailto:nhsiciliano@gmail.com">contact</a></div>
 				<dl class="hero-stats">
 					<div><dt>{pad(projects.length)}</dt><dd>projects</dd></div>
 					<div><dt>{pad(web.length)}</dt><dd>web platforms</dd></div>
 					<div><dt>{pad(published.length)}</dt><dd>iOS apps, published</dd></div>
+					<div><dt>{pad(tv.length)}</dt><dd>{tv.length === 1 ? 'Android TV app' : 'Android TV apps'}</dd></div>
 				</dl>
 			</div>
 			<figure class="crt">

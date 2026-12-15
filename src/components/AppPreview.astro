@@ -5,22 +5,24 @@ interface Props { project: CollectionEntry<'work'>; index?: number; }
 const { project, index = 0 } = Astro.props;
 const { data, id } = project;
 const shortTitle = data.title.split(' · ')[0];
-const screens = (data.screens ?? []).slice(0, 3);
+const isTv = data.platform === 'tv';
+// TV screens are landscape: two of them fill the panel the way three phones do.
+const screens = (data.screens ?? []).slice(0, isTv ? 2 : 3);
 const tags = data.tags.filter((tag) => tag !== 'App Store');
 const href = `/work/${id}/`;
 ---
 
 <article class="term-card app">
-	<div class="term-bar"><span>{id}.app</span><span>iOS · {data.publishDate.getFullYear()}</span></div>
+	<div class="term-bar"><span>{id}{isTv ? '.apk' : '.app'}</span><span>{isTv ? 'ANDROID TV' : 'iOS'} · {data.publishDate.getFullYear()}</span></div>
 	<div class="app-layout">
-		<a class="app-screens" href={href} tabindex="-1" aria-hidden="true" style={`view-transition-name: project-${id}`}>
+		<a class:list={['app-screens', { tv: isTv }]} href={href} tabindex="-1" aria-hidden="true" style={`view-transition-name: project-${id}`}>
 			{screens.length > 0
-				? screens.map((src) => <img src={src} alt="" width="440" height="956" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" />)
+				? screens.map((src) => <img src={src} alt="" width={isTv ? 1600 : 440} height={isTv ? 900 : 956} loading={index === 0 ? 'eager' : 'lazy'} decoding="async" />)
 				: <img class="app-fallback" src={data.img} alt="" loading="lazy" decoding="async" width="1600" height="766" />}
 		</a>
 		<div class="app-info">
 			<div class="app-badges">
-				<span class="badge badge-accent">Mobile · iOS</span>
+				<span class="badge badge-accent">{isTv ? 'TV · Android TV' : 'Mobile · iOS'}</span>
 				{data.storeUrl && <span class="badge badge-signal">Live on App Store</span>}
 			</div>
 			<h2 class="app-title"><a href={href}>{shortTitle}</a></h2>
@@ -44,6 +46,10 @@ const href = `/work/${id}/`;
 	.app-screens { display: flex; justify-content: center; align-items: center; gap: clamp(.6rem, 1.5vw, 1.1rem); padding: clamp(1.4rem, 3vw, 2.25rem) clamp(1rem, 2.5vw, 1.75rem); border-right: 1px solid var(--line); background: radial-gradient(ellipse at 50% 60%, rgb(var(--glow-rgb) / .14), transparent 70%), var(--surface-muted); }
 	.app-screens img { width: 30%; max-width: 10.5rem; aspect-ratio: 440 / 956; object-fit: cover; border: 3px solid var(--surface); border-radius: clamp(12px, 2vw, 22px); box-shadow: 0 0 0 1px var(--line), 0 18px 36px rgb(0 0 0 / .35); transition: transform .6s var(--spring-bouncy); }
 	.app-screens img:nth-child(2) { transform: translateY(-.8rem); }
+	.app-screens.tv { flex-direction: column; gap: clamp(.7rem, 1.6vw, 1.1rem); }
+	.app-screens.tv img { width: 86%; max-width: none; aspect-ratio: 16 / 9; border: 4px solid #05070b; border-radius: 8px; }
+	.app-screens.tv img:nth-child(1) { transform: translateX(-5%); }
+	.app-screens.tv img:nth-child(2) { transform: translateX(5%); }
 	.app-screens .app-fallback { width: 100%; max-width: none; aspect-ratio: 1.7; border-radius: 0; border: 0; box-shadow: none; }
 	.app-info { display: flex; flex-direction: column; gap: 1rem; padding: clamp(1.4rem, 3vw, 2.25rem); min-width: 0; }
 	.app-badges, .app-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
@@ -56,6 +62,8 @@ const href = `/work/${id}/`;
 	@media (prefers-reduced-motion: no-preference) {
 		.app:hover .app-screens img:nth-child(1) { transform: translateY(-.4rem) rotate(-2deg); }
 		.app:hover .app-screens img:nth-child(3) { transform: translateY(-.4rem) rotate(2deg); }
+		.app:hover .app-screens.tv img:nth-child(1) { transform: translateX(-7%) rotate(-1deg); }
+		.app:hover .app-screens.tv img:nth-child(2) { transform: translateX(7%) rotate(1deg); }
 	}
 	@media (max-width: 860px) {
 		.app-layout { grid-template-columns: 1fr; }

@@ -8,13 +8,15 @@ const Heading = headingLevel;
 const shortTitle = data.title.split(' · ')[0];
 const mobilePreview = `/assets/preview-${id}.webp`;
 const isMobile = data.platform === 'mobile';
-const fileName = isMobile ? `${id}.app` : `${id}/`;
+const isTv = data.platform === 'tv';
+const fileName = isTv ? `${id}.apk` : isMobile ? `${id}.app` : `${id}/`;
+const platformLabel = isTv ? 'ANDROID TV' : isMobile ? 'iOS' : 'WEB';
 const tags = data.tags.filter((tag) => tag !== 'App Store').slice(0, 3);
 const href = `/work/${id}/`;
 ---
 
 <article class:list={['term-card', 'project', variant]}>
-	<div class="term-bar"><span>{fileName}</span><span>{isMobile ? 'iOS' : 'WEB'} · {data.publishDate.getFullYear()}</span></div>
+	<div class="term-bar"><span>{fileName}</span><span>{platformLabel} · {data.publishDate.getFullYear()}</span></div>
 	<div class="project-layout">
 		<a class="term-cover project-cover" href={href} tabindex="-1" aria-hidden="true" style={`view-transition-name: project-${id}`}>
 			<picture><source media="(max-width: 767px)" srcset={mobilePreview} /><img src={data.img} alt="" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" width="1600" height="766" /></picture>
@@ -22,7 +24,7 @@ const href = `/work/${id}/`;
 		<div class="project-info">
 			{variant === 'featured' && (
 				<div class="project-badges">
-					<span class="badge badge-accent">{isMobile ? 'Mobile' : 'Web'}</span>
+					<span class="badge badge-accent">{isTv ? 'TV' : isMobile ? 'Mobile' : 'Web'}</span>
 					{data.storeUrl && <span class="badge badge-signal">Live on App Store</span>}
 				</div>
 			)}

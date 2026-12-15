@@ -13,7 +13,7 @@ export const collections = {
 			img: z.string(),
 			img_alt: z.string().optional(),
 			projectUrl: z.string().optional(),
-			platform: z.enum(['web', 'mobile']).default('web'),
+			platform: z.enum(['web', 'mobile', 'tv']).default('web'),
 			storeUrl: z.string().optional(),
 			repoUrl: z.string().optional(),
 			screens: z.array(z.string()).optional(),

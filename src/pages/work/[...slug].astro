@@ -16,7 +16,9 @@ const { data, id } = entry;
 const [shortTitle, ...subtitleParts] = data.title.split(' · ');
 const subtitle = subtitleParts.join(' · ');
 const isMobile = data.platform === 'mobile';
-const backHref = isMobile ? '/work/mobile/' : '/work/';
+const isTv = data.platform === 'tv';
+const isApp = isMobile || isTv;
+const backHref = isTv ? '/work/tv/' : isMobile ? '/work/mobile/' : '/work/';
 const screens = data.screens ?? [];
 ---
 
@@ -24,10 +26,10 @@ const screens = data.screens ?? [];
 	<main class="page-main" id="main">
 		<article>
 			<header class="case-head container">
-				<a class="back-link mono" href={backHref}>← cd ../{isMobile ? 'work/mobile' : 'work'}</a>
+				<a class="back-link mono" href={backHref}>← cd ../{isTv ? 'work/tv' : isMobile ? 'work/mobile' : 'work'}</a>
 				<div class="case-title">
 					<div>
-						<p class="eyebrow">Case study · {isMobile ? 'Mobile' : 'Web'}</p>
+						<p class="eyebrow">Case study · {isTv ? 'TV' : isMobile ? 'Mobile' : 'Web'}</p>
 						<h1>{shortTitle}{subtitle && <span class="case-subtitle">{subtitle}</span>}</h1>
 					</div>
 					<p>{data.description.trim()}</p>
@@ -43,10 +45,10 @@ const screens = data.screens ?? [];
 				</div>
 			</div>
 			{screens.length > 0 && (
-				<section class="case-screens container" aria-labelledby="screens-title">
+				<section class:list={['case-screens', 'container', { tv: isTv }]} aria-labelledby="screens-title">
 					<h2 id="screens-title" class="prompt">$ ls ./screens</h2>
 					<ul>
-						{screens.map((src, index) => <li><img src={src} alt={`${shortTitle}, screen ${index + 1} of ${screens.length}`} width="440" height="956" loading="lazy" decoding="async" /></li>)}
+						{screens.map((src, index) => <li><img src={src} alt={`${shortTitle}, screen ${index + 1} of ${screens.length}`} width={isTv ? 1600 : 440} height={isTv ? 900 : 956} loading="lazy" decoding="async" /></li>)}
 					</ul>
 				</section>
 			)}
@@ -54,7 +56,7 @@ const screens = data.screens ?? [];
 				<aside class="case-aside">
 					<p class="mono muted">Project links</p>
 					{data.storeUrl && <a class="button" href={data.storeUrl} target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"></path></svg>App Store<span class="sr-only"> (opens in a new tab)</span></a>}
-					{data.projectUrl && <a class:list={['button', { 'button-outline': Boolean(data.storeUrl) }]} href={data.projectUrl} target="_blank" rel="noopener noreferrer">{isMobile ? 'Website' : 'Visit project'} <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a>}
+					{data.projectUrl && <a class:list={['button', { 'button-outline': Boolean(data.storeUrl) }]} href={data.projectUrl} target="_blank" rel="noopener noreferrer">{isApp ? 'Website' : 'Visit project'} <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a>}
 					{data.repoUrl && <a class="button button-outline" href={data.repoUrl} target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"></path></svg>Source code<span class="sr-only"> on GitHub (opens in a new tab)</span></a>}
 				</aside>
 				<div class="prose"><Content /></div>
@@ -83,6 +85,8 @@ const screens = data.screens ?? [];
 	.case-screens { padding-top: clamp(2.5rem, 5vw, 4rem); }
 	.case-screens ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(45%, 11rem), 1fr)); gap: clamp(.75rem, 2vw, 1.5rem); margin-top: 1rem; list-style: none; }
 	.case-screens img { width: 100%; aspect-ratio: 440 / 956; object-fit: cover; border: 3px solid var(--surface-raised); border-radius: clamp(14px, 2vw, 24px); box-shadow: 0 0 0 1px var(--line), 0 16px 32px rgb(0 0 0 / .25); }
+	.case-screens.tv ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.case-screens.tv img { aspect-ratio: 16 / 9; border: 4px solid #05070b; border-radius: 8px; }
 	.case-body { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr); gap: clamp(2rem, 8vw, 7rem); padding-block: clamp(3.5rem, 7vw, 6.5rem); }
 	.case-aside { display: flex; flex-direction: column; align-items: flex-start; gap: .8rem; }
 	.case-aside .button { min-width: 12rem; justify-content: flex-start; }
@@ -105,5 +109,5 @@ const screens = data.screens ?? [];
 	.case-navigation a:last-child { text-align: right; }
 	.case-navigation strong { font-family: var(--font-display); font-size: clamp(1.2rem, 2vw, 1.8rem); letter-spacing: -.03em; }
 	.case-navigation a:hover strong { color: var(--accent); }
-	@media (max-width: 767px) { .case-title, .case-body { grid-template-columns: 1fr; } .case-title { gap: 1.3rem; } .case-meta { flex-wrap: wrap; } .case-navigation { gap: 1rem; } .case-aside .button { width: 100%; } }
+	@media (max-width: 767px) { .case-title, .case-body, .case-screens.tv ul { grid-template-columns: 1fr; } .case-title { gap: 1.3rem; } .case-meta { flex-wrap: wrap; } .case-navigation { gap: 1rem; } .case-aside .button { width: 100%; } }
 </style>

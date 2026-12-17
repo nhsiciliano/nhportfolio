@@ -3,7 +3,7 @@
   "redirects": [
     {
       "source": "/:path*",
-      "has": [{ "type": "host", "value": "nhportfolio-five\\.vercel\\.app" }],
+      "has": [{ "type": "host", "value": "nhportfolio-five.vercel.app" }],
       "destination": "https://nhonion.dev.ar/:path*",
       "permanent": true
     }
